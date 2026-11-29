@@ -1,6 +1,6 @@
 # coding: utf-8
 r"""
-[⑤ 하이퍼파라미터 최적화] Randomized Grid Search로 학습률과 가중치 감소 계수 찾기
+[실험 4-1] 하이퍼파라미터: Randomized Grid Search로 학습률과 가중치 감소 계수 찾기
 
 강의 6.5.2~6.5.3절, 교재 ch06/hyperparameter_optimization.py 방식을 그대로 따른다.
   0단계: 하이퍼파라미터 값의 범위를 설정
@@ -8,17 +8,24 @@ r"""
   2단계: 그 값으로 학습하고, 검증 데이터로 정확도 평가 (빠르게 하려고 에폭은 작게)
   3단계: 반복한 뒤 정확도가 높은 값들을 보고 범위를 좁혀 다시 탐색
 
-- 1차 탐색: 강의와 같은 범위 (가중치 감소 1e-8~1e-4, 학습률 1e-6~1e-2), 30회
+- 1차 탐색: 가중치 감소 1e-8~1e-5, 학습률 1e-4~1e-2, 30회
+    (강의 범위는 가중치 감소 1e-8~1e-4, 학습률 1e-6~1e-2.
+     지난 탐색에서 학습률 1e-4 미만은 거의 학습되지 않았고, 상위 결과의 가중치 감소는 1e-5 이하였으므로 좁혀서 시작)
 - 2차 탐색: 1차 상위 5개를 모두 포함하는 범위로 좁혀서 20회
-- 신경망 구조와 나머지 기법(He, 배치 정규화, 드롭아웃, Adam)은 최종 모델과 같다.
-- 시간을 줄이려고 훈련 데이터 10,000장, 5에폭만 학습한다. (강의: "에폭은 작게 설정해도 괜찮다")
+- 신경망 구조(784 → 256 → 256 → 256 → 10)는 구조 실험으로 정한 구조와 같다.
+- 나머지 기법: He 초깃값, 배치 정규화, 드롭아웃 0.2, Adam (고정)
+- 시간을 줄이려고 훈련 데이터 10,000장, 10에폭만 학습한다. (강의: "에폭은 작게 설정해도 괜찮다")
 - 시험 데이터는 전혀 쓰지 않는다.
 
-실행: C:\knu_Fashion_Project 폴더에서  python team_project/hyperparameter_search.py   (약 5~10분)
-결과: 화면에 Best-1~5 출력, hyperparameter_search.png 저장
+실행: C:\dev\GitHub\knu_fashion_project 폴더에서  python team_project/experiments/4_hyperparameter/hyperparameter_search.py
+결과: 화면에 Best-1~5 출력, hyperparameter_search.png 저장 (다시 실행하면 이 그림을 덮어쓴다)
+
+지금까지의 결과 그림
+  - hyperparameter_search_1.png : 이전 탐색 (구조 256-128-64, 5에폭, 강의 범위 가중치 감소 1e-8~1e-4 / 학습률 1e-6~1e-2)
+  - hyperparameter_search.png   : 현재 설정으로 실행한 결과 (구조 256-256-256, 10에폭)
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))  # 부모 디렉터리의 파일을 가져올 수 있도록 설정
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir))  # 프로젝트 최상위 폴더(3단계 위)를 경로에 추가
 import numpy as np
 import matplotlib.pyplot as plt
 from dataset.fashion_mnist import load_fashion_mnist
@@ -37,8 +44,8 @@ x_train, t_train = x_train[validation_num:], t_train[validation_num:]
 x_train, t_train = x_train[:10000], t_train[:10000]     # 결과를 빠르게 얻기 위해 훈련 데이터를 줄임
 
 
-def __train(lr, weight_decay, epocs=5):
-    network = MultiLayerNetExtend(input_size=784, hidden_size_list=[256, 128, 64], output_size=10,
+def __train(lr, weight_decay, epocs=10):
+    network = MultiLayerNetExtend(input_size=784, hidden_size_list=[256, 256, 256], output_size=10,
                                   activation='relu', weight_init_std='he',
                                   weight_decay_lambda=weight_decay,
                                   use_dropout=True, dropout_ration=0.2, use_batchnorm=True)
@@ -63,10 +70,10 @@ def search(trial_num, wd_range, lr_range, results):
         results.append((val_acc_list[-1], lr, weight_decay, val_acc_list, train_acc_list))
 
 
-# ── 1차 탐색: 강의와 같은 넓은 범위 ──
-print("=========== 1차 탐색: weight decay 1e-8~1e-4, lr 1e-6~1e-2 ===========")
+# ── 1차 탐색: 지난 탐색 결과를 보고 강의 범위보다 좁힌 범위 ──
+print("=========== 1차 탐색: weight decay 1e-8~1e-5, lr 1e-4~1e-2 ===========")
 results1 = []
-search(30, (-8, -4), (-6, -2), results1)
+search(30, (-8, -5), (-4, -2), results1)
 
 # ── 범위 좁히기: 상위 5개를 모두 포함하는 구간 (강의 6.5.3절) ──
 top5 = sorted(results1, key=lambda r: r[0], reverse=True)[:5]
@@ -105,6 +112,6 @@ plt.xlabel("learning rate")
 plt.ylabel("weight decay")
 plt.colorbar(sc, label='val acc')
 plt.legend(loc='upper center')
-plt.title("Randomized search (5 epochs, 10,000 train)")
+plt.title("Randomized search (10 epochs, 10,000 train)")
 plt.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hyperparameter_search.png'), dpi=100)
 plt.show()

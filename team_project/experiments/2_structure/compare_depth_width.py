@@ -1,22 +1,27 @@
 # coding: utf-8
 r"""
-[비교 실험 ②] 은닉층 깊이 × 너비 비교 (그리드 탐색)
+[실험 2] 구조: 은닉층 깊이 × 너비 비교 (그리드 탐색)
 
 13주 팀플 항목 "모델 결정: 층 수, 층별 노드 수 등 검증데이터 사용"에 해당하는 실험이다.
 
 - 바꾸는 것 : 은닉층 수 {1, 2, 3, 4} × 층마다 뉴런 수 {64, 128, 256} = 12가지 조합
 - 고정하는 것: Adam(lr=0.001), He 초깃값, 배치 정규화, 드롭아웃 0.2,
-               가중치 감소 5e-7, 배치 100, 10에폭
+               가중치 감소 5e-7, 배치 100, 20에폭 (max_epochs로 설정)
 - 시드 2개로 반복해 평균과 표준편차를 낸다
 - 비교 기준  : 에폭별 검증 정확도 중 "가장 좋았던 에폭"의 값 (마지막 에폭 값은 출렁임이 커서 쓰지 않는다)
 - 검증 데이터로만 비교하고, 시험 데이터는 쓰지 않는다
 
-실행: C:\knu_Fashion_Project 폴더에서  python team_project/experiments/compare_depth.py
-결과: 화면에 결과 표, compare_depth_width.png 저장 (약 20~40분)
+실행: C:\dev\GitHub\knu_fashion_project 폴더에서  python team_project/experiments/2_structure/compare_depth_width.py
+결과: 화면에 결과 표, compare_depth_width.png 저장
+
+지금까지의 결과 그림 (이름을 바꿔 보관)
+  - compare_depth_width_10ep.png : max_epochs = 10 으로 실행한 결과
+  - compare_depth_width_20ep.png : max_epochs = 20 으로 실행한 결과
+  - compare_depth.png         : 은닉층 1~5개 깊이만 비교 (20에폭, 이전 코드)
 """
 import sys, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
-sys.path.append(ROOT)  # C:\knu_Fashion_Project 를 경로에 추가 (common, dataset을 가져오기 위해)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir)
+sys.path.append(ROOT)  # 프로젝트 최상위 폴더를 경로에 추가 (common, dataset을 가져오기 위해)
 import numpy as np
 import matplotlib.pyplot as plt
 from dataset.fashion_mnist import load_fashion_mnist
@@ -39,11 +44,11 @@ depths = [1, 2, 3, 4]
 widths = [64, 128, 256]
 combos = [(d, w) for d in depths for w in widths]   # 12가지
 seeds = [0, 1]
-max_epochs = 10
+max_epochs = 20
 batch_size = 100
 train_size = x_train.shape[0]
 iter_per_epoch = int(max(train_size / batch_size, 1))   # 500
-iters_num = max_epochs * iter_per_epoch                  # 5,000
+iters_num = max_epochs * iter_per_epoch                  # 20에폭 = 10,000
 
 train_acc = {c: [] for c in combos}   # 시드별 에폭마다 훈련 정확도
 val_acc = {c: [] for c in combos}     # 시드별 에폭마다 검증 정확도

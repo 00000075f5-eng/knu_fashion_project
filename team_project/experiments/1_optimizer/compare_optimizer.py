@@ -2,9 +2,10 @@
 # 6장 학습 관련 기술들(1) 실습문제 4번
 # optimizer_compare_mnist.py를 Fashion-MNIST 데이터로 학습하도록 수정
 # 준비: 프로젝트의 dataset/fashion/ 에 있는 4개 압축 파일과 dataset/mnist_reader.py 를 사용
-# 실행: C:\knu_Fashion_Project 폴더에서  python team_project/experiments/compare_optimizer.py
+# [실험 1] 옵티마이저 비교 (SGD, Momentum, AdaGrad, Adam) — 강의 실습 방식: 은닉층 100-100-100, 배치 128, 반복 2,000번(약 4.3에폭)
+# 실행: C:\dev\GitHub\knu_fashion_project 폴더에서  python team_project/experiments/1_optimizer/compare_optimizer.py
 import sys, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')   # C:\knu_Fashion_Project
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')   # 프로젝트 최상위 폴더 (3단계 위)
 sys.path.append(ROOT)  # common, dataset 폴더를 가져올 수 있도록 프로젝트 최상위 폴더를 추가
 
 import numpy as np
