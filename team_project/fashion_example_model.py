@@ -2,11 +2,10 @@
 r"""
 [최종 모델] 대회 제출용 모델: 강의 5.7.4절 학습 코드 + 교재 6장 기법
 
-최종 설정 (실험 1~5로 결정, README.md 참고)
-  - 구조 784 → 256 → 256 → 256 → 10, Adam lr 0.001, 40에폭, 배치 100
-  - He 초깃값, 배치 정규화, 드롭아웃 0.1, 가중치 감소 0 (사용 안 함)
-  - 검증 정확도가 가장 높았던 에폭(22에폭, val 90.73%)의 신경망을 network_Team5.pkl로 저장 → test 90.02%
-  - 대회 제출용 변환(원본 픽셀 입력용)은 make_competition_pkl.py로 따로 한다
+최종 설정 (실험 1~4로 결정)
+  - 구조 784 → 256 → 256 → 256 → 10, Adam lr 0.0005, 30에폭, 배치 100
+  - He 초깃값, 배치 정규화, 드롭아웃 0.1, 가중치 감소 0
+  - 검증 정확도가 가장 높았던 에폭(25에폭)의 신경망을 network_Team5.pkl로 저장
 
 학습 코드의 뼈대는 강의 5.7.4절(오차역전파법을 사용한 학습 구현)과 똑같다.
 달라진 곳은 아래 세 군데뿐이다.
@@ -20,7 +19,6 @@ r"""
   - 배치 정규화(BN)    : 6.3절  각 층의 출력 분포를 고르게 맞춰 학습을 안정시킴
   - 드롭아웃          : 6.4절  학습 때 뉴런 일부를 무작위로 꺼서 오버피팅을 줄임
   - 가중치 감소       : 6.4절  큰 가중치에 벌점을 줘서 오버피팅을 줄임
-                       (실험 5에서 검증 정확도를 올리지 못해 최종 모델에서는 0으로 둠)
 
 실행: C:\dev\GitHub\knu_fashion_project 폴더에서  python team_project/fashion_example_model.py
 결과: team_project/network_Team5.pkl, final_loss.png, final_accuracy.png
@@ -43,7 +41,7 @@ SAVE_DIR = os.path.dirname(os.path.abspath(__file__))
 # ── 데이터 읽기 ──
 (x_train, t_train), (x_test, t_test) = load_fashion_mnist(normalize=True, one_hot_label=True)
 
-# ── 훈련 50,000 + 검증 10,000으로 나누기 (모든 실험과 같은 방법, 분할 시드 0) ──
+# ── 훈련 50,000 + 검증 10,000으로 나누기 (기준 모델과 같은 방법) ──
 x_train, t_train = shuffle_dataset(x_train, t_train)
 validation_num = 10000
 x_val, t_val = x_train[:validation_num], t_train[:validation_num]
@@ -54,17 +52,17 @@ x_train, t_train = x_train[validation_num:], t_train[validation_num:]
 network = MultiLayerNetExtend(input_size=784, hidden_size_list=[256, 256, 256], output_size=10,
                               activation='relu',
                               weight_init_std='he',          # He 초깃값 (6.2절)
-                              weight_decay_lambda=0,         # 가중치 감소 (6.4절): 사용 안 함 (실험 5)
-                              use_dropout=True, dropout_ration=0.1,   # 드롭아웃 (6.4절): 뉴런 10% 끔 (실험 5)
+                              weight_decay_lambda=0,      # 가중치 감소 (6.4절)
+                              use_dropout=True, dropout_ration=0.1,   # 드롭아웃 (6.4절)
                               use_batchnorm=True)            # 배치 정규화 (6.3절)
-optimizer = Adam(lr=0.001)                                    # Adam (6.1절), 학습률은 실험 4로 결정
+optimizer = Adam(lr=0.001)                                   # Adam (6.1절)
 
 # ── 하이퍼파라미터 ──
 max_epochs = 40
 train_size = x_train.shape[0]
 batch_size = 100
 iter_per_epoch = max(train_size / batch_size, 1)   # 500번 반복이 1에폭
-iters_num = int(max_epochs * iter_per_epoch)       # 40에폭 = 20,000번 반복
+iters_num = int(max_epochs * iter_per_epoch)       # 30에폭 = 15,000번 반복
 
 train_loss_list = []
 train_acc_list = []
