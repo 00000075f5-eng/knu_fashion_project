@@ -70,7 +70,7 @@ python team_project/make_competition_pkl.py      # 대회용 변환 + 확인 + 2
 | 실험                 | 에폭                      | 훈련 데이터              | 배치 | 학습률                  | 시드 |
 | -------------------- | ------------------------- | ------------------------ | ---- | ----------------------- | ---- |
 | 1 옵티마이저         | 반복 2,000번 (약 4.3에폭) | 60,000 (검증 없음)       | 128  | 각 클래스 기본값        | 1    |
-| 2 깊이 × 너비        | 10 → 20                   | 50,000                   | 100  | 0.001                   | 2    |
+| 2 깊이 × 너비        | 10 → 20 → 40              | 50,000                   | 100  | 0.001                   | 2    |
 | 2 너비 512, 피라미드 | 20                        | 50,000                   | 100  | 0.001                   | 2    |
 | 3 초깃값             | 반복 2,000번              | 60,000                   | 128  | Adam 0.001              | 1    |
 | 3 배치 정규화        | 20                        | 1,000 (교재 예제 그대로) | 100  | SGD 0.01                | 1    |
@@ -145,8 +145,8 @@ python team_project/make_competition_pkl.py      # 대회용 변환 + 확인 + 2
 
 **Randomized Grid Search** (`hyperparameter_search.py`, 강의 6.5.3절 방식): 1차 30회로 넓게 뽑고, 상위 5개를 포함하는 범위로 좁혀 2차 20회. 시간을 줄이려고 훈련 데이터 10,000장, 짧은 에폭으로 학습했습니다.
 
-| 버전                               | 구조 · 에폭         | 1차 범위                                                                                     | 상위 5개 결과                                                   |
-| ---------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 버전                               | 구조 · 에폭         | 1차 범위                                                                                       | 상위 5개 결과                                                      |
+| ---------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | v1 (`hyperparameter_search_1.png`) | 256-128-64, 5에폭   | 강의와 같음: 학습률 1e-6\~1e-2, 가중치 감소 1e-8\~1e-4                                         | val 85.3\~85.7%, 학습률 1.7e-3\~2.9e-3, 가중치 감소 2.7e-7\~3.6e-6 |
 | v2 (`hyperparameter_search.png`)   | 256-256-256, 10에폭 | 학습률 1e-4\~1e-2, 가중치 감소 1e-8\~1e-5 (v1에서 학습률 1e-4 미만은 거의 학습이 안 돼서 좁힘) | val 86.5\~87.2%, 학습률 4.3e-4\~1.4e-3, 가중치 감소 3.4e-8\~3.2e-7 |
 
@@ -219,11 +219,11 @@ python team_project/make_competition_pkl.py      # 대회용 변환 + 확인 + 2
 
 첫 층 결과가 정규화 입력을 넣었을 때와 같아지므로, 다시 학습하지 않고 W1만 바꾸면 됩니다. `make_competition_pkl.py`가 변환, 확인, 리허설을 한 번에 합니다.
 
-| 확인 항목                              | 결과                                           |
-| -------------------------------------- | ---------------------------------------------- |
+| 확인 항목                               | 결과                                           |
+| --------------------------------------- | ---------------------------------------------- |
 | 원래 모델 + 0\~1 입력 (시험 10,000장)   | 90.02%                                         |
 | 변환 모델 + 0\~255 입력 (시험 10,000장) | 90.02% (예측이 다른 이미지 0장)                |
-| 대회 리허설: 200장 × 5회               | 92.0%, 88.0%, 90.0%, 92.5%, 88.5% (평균 90.2%) |
+| 대회 리허설: 200장 × 5회                | 92.0%, 88.0%, 90.0%, 92.5%, 88.5% (평균 90.2%) |
 
 - **제출 파일**: `network_Team5_competition.pkl`을 `network_Team5.pkl`이라는 이름으로 제출합니다.
 - 최종 모델을 다시 학습하면 `make_competition_pkl.py`를 다시 실행합니다.
@@ -233,17 +233,17 @@ python team_project/make_competition_pkl.py      # 대회용 변환 + 확인 + 2
 
 `team_project` 폴더에는 pkl 파일이 두 개 있습니다. **같은 신경망이고, 첫 번째 층의 가중치 W1만 다릅니다.** 어떤 입력을 넣느냐에 따라 맞는 파일이 다릅니다.
 
-| 항목 | `network_Team5.pkl` | `network_Team5_competition.pkl` |
-| --- | --- | --- |
-| 한 줄 설명 | 학습한 최종 모델 그대로 | **대회 제출용**으로 변환한 모델 |
-| 만드는 코드 | `fashion_example_model.py` (학습해서 저장) | `make_competition_pkl.py` (W1만 바꿈, 다시 학습하지 않음) |
-| 넣어야 하는 입력 | 0\~1로 정규화한 픽셀 (픽셀 ÷ 255) | 0\~255 원본 픽셀 (정규화 없이 그대로) |
-| W1 (첫 Affine 층 가중치) | 학습한 값 | 학습한 값 ÷ 255 |
-| 나머지 값 (W2\~W4, 편향, γ·β, 배치 정규화 이동평균) | 같음 | 같음 |
-| 맞는 입력을 넣었을 때 시험 정확도 | 90.02% | 90.02% (예측이 완전히 같음) |
-| 틀린 입력을 넣으면 | 0\~255를 넣으면 약 50% | 0\~1을 넣으면 약 12.5% |
-| 쓰는 곳 | 학습 결과 보관, 우리 코드로 평가할 때 | 교수님 평가 코드 (`Competition_Code_NeuralNet.py`) |
-| 객체 종류 | `MultiLayerNetExtend` | `MultiLayerNetExtend` |
+| 항목                                                | `network_Team5.pkl`                        | `network_Team5_competition.pkl`                           |
+| --------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| 한 줄 설명                                          | 학습한 최종 모델 그대로                    | **대회 제출용**으로 변환한 모델                           |
+| 만드는 코드                                         | `fashion_example_model.py` (학습해서 저장) | `make_competition_pkl.py` (W1만 바꿈, 다시 학습하지 않음) |
+| 넣어야 하는 입력                                    | 0\~1로 정규화한 픽셀 (픽셀 ÷ 255)          | 0\~255 원본 픽셀 (정규화 없이 그대로)                     |
+| W1 (첫 Affine 층 가중치)                            | 학습한 값                                  | 학습한 값 ÷ 255                                           |
+| 나머지 값 (W2\~W4, 편향, γ·β, 배치 정규화 이동평균) | 같음                                       | 같음                                                      |
+| 맞는 입력을 넣었을 때 시험 정확도                   | 90.02%                                     | 90.02% (예측이 완전히 같음)                               |
+| 틀린 입력을 넣으면                                  | 0\~255를 넣으면 약 50%                     | 0\~1을 넣으면 약 12.5%                                    |
+| 쓰는 곳                                             | 학습 결과 보관, 우리 코드로 평가할 때      | 교수님 평가 코드 (`Competition_Code_NeuralNet.py`)        |
+| 객체 종류                                           | `MultiLayerNetExtend`                      | `MultiLayerNetExtend`                                     |
 
 **제출 순서**
 
@@ -256,22 +256,22 @@ python team_project/make_competition_pkl.py      # 대회용 변환 + 확인 + 2
 
 ## 파일 설명
 
-| 위치                            | 파일                                           | 내용                                                                                                                                      |
-| ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `team_project/`                 | `fashion_example_model.py`                     | 최종 모델 학습 → `network_Team5.pkl`, `final_loss.png`, `final_accuracy.png`                                                              |
-|                                 | `make_competition_pkl.py`                      | 대회용 변환(W1 ÷ 255) + 확인 + 200장 리허설 → `network_Team5_competition.pkl`                                                             |
-|                                 | `network_Team5.pkl`                            | 최종 모델 (0\~1 입력용)                                                                                                                    |
-|                                 | `network_Team5_competition.pkl`                | **제출용** (0\~255 입력용)                                                                                                                 |
-| `experiments/1_optimizer/`      | `compare_optimizer.py`                         | 옵티마이저 4종 훈련 손실 비교 → `compare_optimizer.png`                                                                                   |
+| 위치                            | 파일                                           | 내용                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team_project/`                 | `fashion_example_model.py`                     | 최종 모델 학습 → `network_Team5.pkl`, `final_loss.png`, `final_accuracy.png`                                                                    |
+|                                 | `make_competition_pkl.py`                      | 대회용 변환(W1 ÷ 255) + 확인 + 200장 리허설 → `network_Team5_competition.pkl`                                                                   |
+|                                 | `network_Team5.pkl`                            | 최종 모델 (0\~1 입력용)                                                                                                                         |
+|                                 | `network_Team5_competition.pkl`                | **제출용** (0\~255 입력용)                                                                                                                      |
+| `experiments/1_optimizer/`      | `compare_optimizer.py`                         | 옵티마이저 4종 훈련 손실 비교 → `compare_optimizer.png`                                                                                         |
 | `experiments/2_structure/`      | `compare_depth_width.py`                       | 깊이 × 너비 그리드 → `compare_depth_width.png` (`_10ep.png` 10에폭, `_20ep.png` 20에폭으로 보관), `compare_depth.png`는 처음 깊이만 비교한 결과 |
-|                                 | `compare_width_512.py`                         | 너비 512 확인 → `compare_width_512.png`                                                                                                   |
-|                                 | `compare_pyramid.py`                           | 균일형 vs 피라미드형 → `compare_pyramid.png`                                                                                              |
-| `experiments/3_init_bn/`        | `weight_init_compare.py`, `batch_norm_test.py` | 초깃값 3종, 배치 정규화 사용/미사용 (교재 예제의 데이터셋만 변경)                                                                         |
-| `experiments/4_hyperparameter/` | `hyperparameter_search.py`                     | Randomized Grid Search → `hyperparameter_search.png` (`_1.png`는 v1)                                                                      |
-|                                 | `compare_lr.py`                                | 학습률 후보를 긴 학습으로 다시 비교 → `compare_lr.png`                                                                                    |
-| `experiments/5_regularization/` | `compare_regularization.py`                    | 드롭아웃 × 가중치 감소 전체 그리드, 40에폭 → `results/`, `compare_regularization.png`                                                     |
-|                                 | `plot_regularization_curves.py`                | `results/`를 읽어 에폭별 곡선 그림 → `regularization_curves.png`                                                                          |
-| `common/`, `dataset/`           |                                                | 교재 공통 코드, Fashion-MNIST 읽기(`fashion_mnist.py`, 안내문의 `mnist_reader.py`)                                                        |
+|                                 | `compare_width_512.py`                         | 너비 512 확인 → `compare_width_512.png`                                                                                                         |
+|                                 | `compare_pyramid.py`                           | 균일형 vs 피라미드형 → `compare_pyramid.png`                                                                                                    |
+| `experiments/3_init_bn/`        | `weight_init_compare.py`, `batch_norm_test.py` | 초깃값 3종, 배치 정규화 사용/미사용 (교재 예제의 데이터셋만 변경)                                                                               |
+| `experiments/4_hyperparameter/` | `hyperparameter_search.py`                     | Randomized Grid Search → `hyperparameter_search.png` (`_1.png`는 v1)                                                                            |
+|                                 | `compare_lr.py`                                | 학습률 후보를 긴 학습으로 다시 비교 → `compare_lr.png`                                                                                          |
+| `experiments/5_regularization/` | `compare_regularization.py`                    | 드롭아웃 × 가중치 감소 전체 그리드, 40에폭 → `results/`, `compare_regularization.png`                                                           |
+|                                 | `plot_regularization_curves.py`                | `results/`를 읽어 에폭별 곡선 그림 → `regularization_curves.png`                                                                                |
+| `common/`, `dataset/`           |                                                | 교재 공통 코드, Fashion-MNIST 읽기(`fashion_mnist.py`, 안내문의 `mnist_reader.py`)                                                              |
 
 ## 주의할 점
 
